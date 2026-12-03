@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Overview · Smart Guard AI{% endblock %}
+{% block content %}
+<header class="dashboard-hero">
+  <div class="hero-copy"><div class="eyebrow">YOUR SMARTWATCH</div><h1>Looking good, {{ user_name }}.</h1><p class="muted">Your health and activity at a glance.</p>
+    <div class="hero-actions"><div class="device-status" id="device-status"><span class="status-dot"></span><span>Checking device…</span></div><button class="button button-alert" type="button" data-raise-alert>Raise an alert <span aria-hidden="true">↗</span></button></div>
+    <p class="hero-hint">Raises an alert in this website. Email is sent to the configured alert recipient after SMTP is configured on the server.</p><p id="alert-feedback" class="alert-feedback" role="status" aria-live="polite"></p>
+  </div>
+  <div class="watch-scene" aria-hidden="true">
+    <div class="watch-orbit orbit-one"></div><div class="watch-orbit orbit-two"></div>
+    <div class="watch-float-badge"><span class="status-dot"></span> <span id="watch-status">WAITING</span></div>
+    <div class="watch-3d"><div class="watch-strap strap-top"></div><div class="watch-strap strap-bottom"></div><div class="watch-crown"></div>
+      <div class="watch-case"><div class="watch-bezel"><div class="watch-screen"><div class="watch-screen-top"><span>SMART GUARD AI</span><span class="screen-live-dot"></span></div><div class="watch-heart">♥</div><div class="watch-screen-rate"><span id="watch-heart-rate">--</span><small>BPM</small></div><svg class="watch-pulse" viewBox="0 0 170 34" preserveAspectRatio="none"><path d="M0 19h35l9-1 8-11 12 23 11-16 8 5h18l7-1 7-10 10 21 9-10h36" /></svg><div class="watch-screen-bottom"><span>O₂ <b id="watch-spo2">--%</b></span><span>SHAKE <b id="watch-shakes">0</b></span></div></div></div></div>
+    </div>
+    <div class="watch-float-metric"><span class="metric-icon coral">♥</span><span><b>Vitals</b><small>Live sensor sync</small></span></div>
+  </div>
+</header>
+<section id="shake-alert-banner" class="shake-alert-banner" role="alert" aria-live="assertive" hidden>
+  <div class="shake-alert-icon" aria-hidden="true">!</div>
+  <div class="shake-alert-copy"><strong>Sustained shaking detected</strong><span id="shake-alert-detail">Movement detected for 10 seconds or longer.</span><small id="shake-alert-emails">Email notifications are enabled.</small></div>
+  <button class="button shake-ack-button" type="button" data-ack-shake>Stop red alert</button>
+</section>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flash-list">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+<section class="metric-grid" aria-label="Latest readings">
+  <article class="metric-card"><div class="metric-top"><span class="metric-icon coral">♥</span><span class="metric-label">HEART RATE</span><span class="live-pill" id="reading-state">WAITING</span></div><div class="metric-value"><span id="heart-rate">--</span><small>BPM</small></div><div class="metric-foot" id="heart-rate-time">Waiting for a reading</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-icon blue">◉</span><span class="metric-label">OXYGEN ESTIMATE</span></div><div class="metric-value"><span id="spo2">--</span><small>%</small></div><div class="metric-foot">MAX30102 sensor estimate</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-icon violet">↗</span><span class="metric-label">HAND-SHAKE EVENTS</span></div><div class="metric-value"><span id="shake-count">0</span><small>24h</small></div><div class="metric-foot" id="reading-count">0 readings received</div></article>
+</section>
+<section class="sensor-monitoring" aria-labelledby="sensor-monitoring-heading">
+  <div class="panel-heading"><div><h2 id="sensor-monitoring-heading">Live sensor monitoring</h2><p class="muted">Hardware status and latest ESP32 sensor values.</p></div></div>
+  <div class="sensor-card-grid">
+    <article class="panel sensor-card">
+      <div class="sensor-card-heading"><span class="metric-icon coral">♥</span><div><h3>MAX30102 · Pulse oximeter</h3><span id="max30102-status" class="sensor-state">Checking sensor…</span></div></div>
+      <div class="sensor-vitals">
+        <svg class="liquid-heart" viewBox="0 0 104 100" role="img" aria-label="Animated heart-rate level visualization">
+          <defs><clipPath id="liquid-heart-clip"><path d="M52 91C44 83 9 59 9 34 9 18 20 9 34 9c9 0 15 5 18 13 4-8 11-13 20-13 14 0 24 10 24 25 0 25-35 49-44 57Z"/></clipPath><linearGradient id="liquid-heart-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9a9e"/><stop offset="1" stop-color="#e34d68"/></linearGradient></defs>
+          <path class="liquid-heart-outline" d="M52 91C44 83 9 59 9 34 9 18 20 9 34 9c9 0 15 5 18 13 4-8 11-13 20-13 14 0 24 10 24 25 0 25-35 49-44 57Z"/>
+          <g clip-path="url(#liquid-heart-clip)"><rect id="heart-liquid" x="0" y="58" width="104" height="45" fill="url(#liquid-heart-gradient)"/><path class="liquid-heart-wave" d="M0 58Q13 53 26 58T52 58T78 58T104 58V100H0Z"/></g>
+          <path class="liquid-heart-shine" d="M28 22c-5 4-7 10-6 16"/>
+        </svg>
+        <div><span class="sensor-value-label">HEART RATE</span><strong><span id="sensor-heart-rate">--</span> <small>BPM</small></strong><span class="sensor-value-label">OXYGEN ESTIMATE</span><strong><span id="sensor-spo2">--</span><small>%</small></strong><small id="max30102-time" class="sensor-updated">Waiting for sensor data</small><p id="max30102-diagnostic" class="sensor-diagnostic" role="status">Waiting for sensor diagnostics.</p></div>
+      </div>
+    </article>
+    <article class="panel sensor-card">
+      <div class="sensor-card-heading"><span class="metric-icon violet">↗</span><div><h3>MPU6050 · Motion sensor</h3><span id="mpu6050-status" class="sensor-state">Checking sensor…</span></div></div>
+      <p class="sensor-axis-title">Acceleration · m/s²</p><div class="axis-values"><span>X <b id="accel-x">—</b></span><span>Y <b id="accel-y">—</b></span><span>Z <b id="accel-z">—</b></span></div>
+      <p class="sensor-axis-title">Gyroscope · rad/s</p><div class="axis-values gyro-values"><span>X <b id="gyro-x">—</b></span><span>Y <b id="gyro-y">—</b></span><span>Z <b id="gyro-z">—</b></span></div>
+      <p class="sensor-note">Motion events: <strong id="sensor-shakes">0</strong> · <span id="motion-state">Waiting</span></p>
+    </article>
+    <article class="panel sensor-card oled-card">
+      <div class="sensor-card-heading"><span class="metric-icon blue">▣</span><div><h3>OLED · Display mirror</h3><span id="oled-status" class="sensor-state">Checking display…</span></div></div>
+      <div class="oled-preview" aria-label="Preview of values shown on the watch display"><div class="oled-preview-title">♥ SMART GUARD AI</div><div>HR <b id="oled-heart-rate">--</b> BPM</div><div>SpO₂ <b id="oled-spo2">--</b>%</div><div>MPU <b id="oled-axes">-- / -- / --</b></div><div>Move <b id="oled-moves">0</b> · <b id="oled-link">WAITING</b></div></div>
+    </article>
+  </div>
+</section>
+<section class="panel heart-range-panel" aria-labelledby="heart-range-heading">
+  <div class="panel-heading"><div><h2 id="heart-range-heading">Heart-rate range</h2><p class="muted">Live fill position uses the low and high limits you set in Settings.</p></div><span class="heart-range-caption">BPM</span></div>
+  <div id="heart-range-meter" class="heart-range-meter" role="meter" aria-label="Heart rate compared with your configured range" aria-valuemin="50" aria-valuemax="120" aria-valuenow="0">
+    <span id="heart-range-fill" class="heart-range-fill"></span>
+  </div>
+  <div class="heart-range-labels"><span>LOW <b id="heart-range-low">50</b></span><strong id="heart-range-status" aria-live="polite">Waiting for a reading</strong><span>HIGH <b id="heart-range-high">120</b></span></div>
+</section>
+<section class="panel activity-panel"><div class="panel-heading"><div><h2>Movement this week</h2><p class="muted">Shake events counted by your MPU6050. This is a movement count, not a medical assessment.</p></div><a class="text-link" href="{{ url_for('history') }}">Full history →</a></div>
+  <div class="activity-content"><div class="activity-chart-wrap"><canvas id="activity-chart" aria-label="Seven day movement activity chart"></canvas><p class="empty-chart" id="activity-empty">Activity will appear when your watch sends data.</p></div><div class="activity-totals"><div><span class="metric-label">MOVEMENT EVENTS</span><strong id="shake-week">0</strong><small>last 7 days</small></div><div><span class="metric-label">SENSOR SAMPLES</span><strong id="reading-week">0</strong><small>last 7 days</small></div></div></div>
+</section>
+<section class="chart-grid">
+  <article class="panel chart-panel"><div class="panel-heading"><div><h2>Heart rate</h2><p class="muted">Recent readings · beats per minute</p></div><span class="legend coral-text">● Heart rate</span></div><div class="chart-wrap"><canvas id="heart-chart" aria-label="Heart-rate history chart"></canvas><p class="empty-chart" id="heart-empty">Your chart will appear when the device sends readings.</p></div></article>
+  <article class="panel chart-panel"><div class="panel-heading"><div><h2>Oxygen estimate</h2><p class="muted">Recent readings · percentage</p></div><span class="legend blue-text">● SpO₂</span></div><div class="chart-wrap"><canvas id="spo2-chart" aria-label="Oxygen history chart"></canvas><p class="empty-chart" id="spo2-empty">Your chart will appear when the device sends readings.</p></div></article>
+  <article class="panel chart-panel"><div class="panel-heading"><div><h2>MPU6050 acceleration</h2><p class="muted">Three-axis motion · m/s²</p></div><div class="axis-legend"><span>X</span><span>Y</span><span>Z</span></div></div><div class="chart-wrap"><canvas id="accel-chart" aria-label="MPU6050 X, Y, and Z acceleration history"></canvas><p class="empty-chart" id="accel-empty">Motion graph appears when the ESP32 sends axis values.</p></div></article>
+  <article class="panel chart-panel"><div class="panel-heading"><div><h2>MPU6050 gyroscope</h2><p class="muted">Three-axis rotation · rad/s</p></div><div class="axis-legend"><span>X</span><span>Y</span><span>Z</span></div></div><div class="chart-wrap"><canvas id="gyro-chart" aria-label="MPU6050 X, Y, and Z gyroscope history"></canvas><p class="empty-chart" id="gyro-empty">Gyroscope graph appears when the ESP32 sends rotation values.</p></div></article>
+</section>
+<section class="panel alerts-panel"><div class="panel-heading"><div><h2>Recent alerts</h2><p class="muted">Threshold alerts and email delivery status</p></div><a class="text-link" href="{{ url_for('alerts_page') }}">All alerts →</a></div><div id="alerts-list" class="alerts-list"><p class="muted">Loading alerts…</p></div></section>
+<div class="alert-disclaimer" role="note">Smart Guard AI emails alerts to the configured recipient when SMTP is configured. It does not contact emergency services. For urgent situations, contact your local emergency service directly.</div>
+<p class="disclaimer">Wellness prototype only: readings can be inaccurate and are not for diagnosis, treatment, or emergency decisions.</p>
+{% endblock %}

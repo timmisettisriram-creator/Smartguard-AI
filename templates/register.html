@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create account · Smart Guard AI{% endblock %}
+{% block auth_content %}
+<section class="auth-card">
+  <div class="eyebrow">GET STARTED</div>
+  <h1>Create your account</h1>
+  <p class="muted">Your readings are stored in this app's local database.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flash-list">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  <form method="post" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Your name<input name="name" type="text" autocomplete="name" required maxlength="80" value="{{ request.form.get('name', '') }}" placeholder="Alex Morgan"></label>
+    <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email', '') }}"></label>
+    <label>Password <span class="field-hint">10 characters minimum</span><input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+    <button class="button button-primary button-wide" type="submit">Create account</button>
+  </form>
+  <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+  <p class="safety-note">Prototype monitoring only. Not a medical device or emergency service.</p>
+</section>
+{% endblock %}

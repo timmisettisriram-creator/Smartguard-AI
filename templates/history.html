@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}History · Smart Guard AI{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><div class="eyebrow">YOUR DATA</div><h1>Reading history</h1><p class="muted">Review sensor readings and movement events recorded by your device.</p></div>
+  <label class="period-select">Period<select id="history-days"><option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></label>
+</header>
+<section class="metric-grid compact-grid">
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">READINGS SHOWN</span></div><div class="metric-value"><span id="history-count">0</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">HAND-SHAKE EVENTS</span></div><div class="metric-value"><span id="history-shakes">0</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">TIME WINDOW</span></div><div class="metric-value"><span id="history-period">7</span><small>days</small></div></article>
+</section>
+<section class="panel history-panel">
+  <div class="panel-heading"><div><h2>Heart rate &amp; oxygen estimate</h2><p class="muted">Graph updates when you change the selected period.</p></div></div>
+  <div class="history-charts">
+    <div><div class="subchart-title">Heart rate <span class="coral-text">● BPM</span></div><div class="chart-wrap large-chart"><canvas id="history-heart-chart"></canvas><p class="empty-chart" id="history-heart-empty">No readings in this period.</p></div></div>
+    <div><div class="subchart-title">Oxygen estimate <span class="blue-text">● %</span></div><div class="chart-wrap large-chart"><canvas id="history-spo2-chart"></canvas><p class="empty-chart" id="history-spo2-empty">No readings in this period.</p></div></div>
+    <div><div class="subchart-title">MPU6050 acceleration <span class="violet-text">● X / Y / Z · m/s²</span></div><div class="chart-wrap large-chart"><canvas id="history-accel-chart"></canvas><p class="empty-chart" id="history-accel-empty">No motion readings in this period.</p></div></div>
+    <div><div class="subchart-title">MPU6050 gyroscope <span class="violet-text">● X / Y / Z · rad/s</span></div><div class="chart-wrap large-chart"><canvas id="history-gyro-chart"></canvas><p class="empty-chart" id="history-gyro-empty">No rotation readings in this period.</p></div></div>
+  </div>
+</section>
+<section class="panel table-panel"><div class="panel-heading"><div><h2>Recent samples · data received</h2><p class="muted">Graph uses up to 1000 readings; table shows the latest 100. Expand a row to inspect the telemetry payload received from the ESP32.</p></div></div><div class="table-scroll"><table><thead><tr><th>TIME</th><th>HEART RATE</th><th>OXYGEN</th><th>ACCEL X / Y / Z</th><th>GYRO X / Y / Z</th><th>SHAKE EVENTS</th><th>ESP32 DATA</th></tr></thead><tbody id="history-rows"><tr><td colspan="7" class="muted">Loading history…</td></tr></tbody></table></div></section>
+<section class="panel table-panel"><div class="panel-heading"><div><h2>ESP32 connection history</h2><p class="muted">Connection state is inferred from telemetry. The watch is marked offline after 30 seconds without a reading.</p></div></div><div class="table-scroll"><table><thead><tr><th>TIME</th><th>DEVICE</th><th>EVENT</th><th>DETAIL</th></tr></thead><tbody id="device-event-rows"><tr><td colspan="4" class="muted">Loading device events…</td></tr></tbody></table></div></section>
+<p class="disclaimer">Wellness prototype only: sensor values can be inaccurate and are not for diagnosis, treatment, or emergency decisions.</p>
+{% endblock %}

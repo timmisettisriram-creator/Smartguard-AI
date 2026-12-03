@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Alerts · Smart Guard AI{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><div class="eyebrow">ALERT CENTER</div><h1>Your alerts</h1><p class="muted">Manual alerts and sensor threshold notices sent to your account email.</p></div>
+  <div class="alert-count"><strong id="alerts-total">—</strong><span>recent alerts</span></div>
+</header>
+<section class="panel alert-history-panel">
+  <div class="panel-heading"><div><h2>Alert history</h2><p class="muted">Email delivery status is shown for each alert.</p></div><a class="text-link" href="{{ url_for('settings') }}">Manage settings →</a></div>
+  <div id="all-alerts-list" class="full-alert-list" aria-live="polite"><p class="muted">Loading alerts…</p></div>
+</section>
+<aside class="alert-disclaimer">Smart Guard AI alerts are not monitored by emergency services. If you need urgent help, contact your local emergency service directly.</aside>
+{% endblock %}

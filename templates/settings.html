@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Settings · Smart Guard AI{% endblock %}
+{% block content %}
+<header class="page-header"><div><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Pair your ESP32 and choose when to receive alerts.</p></div></header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flash-list">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+<div class="settings-grid">
+  <section class="panel settings-panel"><div class="panel-heading"><div><h2>Device pairing</h2><p class="muted">Create a secure token for the ESP32 firmware.</p></div></div>
+    <div class="device-connect-box">
+      <strong>ESP32 API base URL</strong>
+      <p>Paste this into <code>API_BASE_URL</code> in the sketch. Your computer and ESP32 must be on the same Wi-Fi.</p>
+      <div class="token-value"><code id="api-base-url">{{ esp32_api_base_url }}</code><button class="button button-small" type="button" data-copy="api-base-url">Copy</button></div>
+      <small>If your computer has more than one network adapter, confirm this address is its Wi-Fi/LAN IPv4 address. Never use <code>localhost</code> for the ESP32.</small>
+    </div>
+    {% if new_device_token %}<div class="token-box"><strong>{% if new_device_name %}New key for {{ new_device_name }}{% else %}Copy this device key now{% endif %}</strong><p>This key is shown once and is not recoverable. Paste it into <code>DEVICE_TOKEN</code> in the firmware. Regenerating a key revokes the old one.</p><div class="token-value"><code id="device-token">{{ new_device_token }}</code><button class="button button-small" type="button" data-copy="device-token">Copy</button></div></div>{% endif %}
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="add_device">
+      <label>Device name<input name="device_name" type="text" maxlength="80" placeholder="My ESP32 watch" required></label>
+      <button class="button button-primary" type="submit">Generate device token</button>
+    </form>
+    <div class="device-list"><h3>Paired devices</h3>{% if devices %}{% for device in devices %}<div class="device-row"><span class="device-mini">⌚</span><div class="device-row-copy"><strong>{{ device.name }}</strong><small>Last seen: {{ device.last_seen or 'Not connected yet' }}</small></div><form method="post" class="rotate-key-form" onsubmit="return confirm('Regenerate this key? The old key will stop working until you update the ESP32 firmware.');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="regenerate_device_token"><input type="hidden" name="device_id" value="{{ device.id }}"><button class="button button-small" type="submit">New key</button></form></div>{% endfor %}{% else %}<p class="muted">No devices paired yet.</p>{% endif %}</div>
+  </section>
+  <section class="panel settings-panel"><div class="panel-heading"><div><h2>Alert thresholds &amp; timing</h2><p class="muted">Choose your thresholds and how often automatic emails can repeat.</p></div></div>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="save_alerts">
+      <label>Your name<input name="name" type="text" maxlength="80" value="{{ user.name }}" required></label>
+      <div class="email-destination"><strong>Alert destination</strong><span>{{ user.email }}</span><small>Alerts are emailed to the address used for your account.</small></div>
+      <div class="form-row"><label>Low heart rate (BPM)<input name="heart_rate_low" type="number" min="30" max="219" value="{{ user.heart_rate_low }}" required></label><label>High heart rate (BPM)<input name="heart_rate_high" type="number" min="31" max="220" value="{{ user.heart_rate_high }}" required></label></div>
+      <label>Low oxygen estimate (%)<input name="spo2_low" type="number" min="70" max="100" value="{{ user.spo2_low }}" required></label>
+      <div class="form-row">
+        <label>Sensor-email cooldown (minutes)<input name="sensor_alert_cooldown_minutes" type="number" min="1" max="60" value="{{ user.sensor_alert_cooldown_minutes }}" required><small class="field-hint">Per alert type; choose 1–60 minutes.</small></label>
+        <label>Sustained-shake email interval (seconds)<input name="shake_alert_interval_seconds" type="number" min="5" max="60" step="5" value="{{ user.shake_alert_interval_seconds }}" required><small class="field-hint">First email after this interval, then up to 2 repeats.</small></label>
+      </div>
+      <label class="toggle-row"><input type="checkbox" name="alerts_enabled" value="1" {% if user.alerts_enabled %}checked{% endif %}><span><strong>Automatic sensor alerts</strong><small>When enabled, readings above/below your thresholds create alerts.</small></span></label>
+      <label class="toggle-row shake-toggle"><input type="checkbox" name="shake_alerts_enabled" value="1" {% if user.shake_alerts_enabled %}checked{% endif %}><span><strong>Sustained-shake alert</strong><small>Show the red dashboard warning and email up to 3 times at your chosen interval. Turn this off to disable both.</small></span></label>
+      <button class="button button-primary" type="submit">Save alert settings</button>
+    </form>
+    <div class="setup-note"><strong>Email delivery setup</strong><p>Alerts are always saved in your history. Email is sent only after the server is configured with <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_FROM_EMAIL</code>, <code>SMTP_USERNAME</code>, and <code>SMTP_PASSWORD</code>, then restarted. Your account email is the recipient. SMTP settings belong on the computer running Smart Guard AI, not in the ESP32 sketch.</p></div>
+  </section>
+</div>
+<section class="panel setup-guide"><div class="panel-heading"><div><h2>Hardware &amp; setup</h2><p class="muted">The included sketch expects these I²C devices.</p></div></div>
+  <div class="hardware-list"><span><strong>ESP32</strong> Controller</span><span><strong>MAX30102</strong> Pulse/oxygen estimate</span><span><strong>MPU6050</strong> Movement events</span><span><strong>SSD1306 OLED</strong> 128×64 display</span></div>
+  <p>Install the Arduino libraries listed in the firmware comments. Copy <code>API_BASE_URL</code> and <code>DEVICE_TOKEN</code> from the Device pairing box above into the sketch, set Wi-Fi, then upload it. The ESP32 and computer must be on the same network; allow the shown port through Windows Firewall on your private network.</p>
+</section>
+<p class="disclaimer">The sustained-shake warning begins after {{ user.shake_alert_interval_seconds }} seconds of continuous motion; the detector allows brief gaps up to 0.5 seconds. It may mistake other movement for shaking. MAX30102 readings are estimates. This is not a medical device or emergency service.</p>
+{% endblock %}
